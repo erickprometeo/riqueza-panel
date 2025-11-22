@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using EvolutionSim.Simulation;
+using EvolutionSim.UI;
 
 namespace EvolutionSim.Managers
 {
@@ -19,6 +20,12 @@ namespace EvolutionSim.Managers
 
         [Tooltip("Reference to TribeManager that holds active tribes.")]
         public TribeManager tribeManager;
+
+        [Tooltip("Optional climate controller to apply biome/event effects each tick.")]
+        public ClimateSystem climateSystem;
+
+        [Tooltip("Optional UI controller to show climate info.")]
+        public ClimateUI climateUI;
 
         public enum SimulationSpeed { Paused, Normal, Fast }
         [SerializeField] private SimulationSpeed speed = SimulationSpeed.Normal;
@@ -44,12 +51,27 @@ namespace EvolutionSim.Managers
             List<Tribe> tribes = tribeManager.ActiveTribes;
             float years = yearsPerTick;
 
+            if (climateSystem != null)
+            {
+                climateSystem.AdvanceEvents(years);
+            }
+
             foreach (var tribe in tribes)
             {
+                if (climateSystem != null)
+                {
+                    climateSystem.ApplyClimateEffects(tribe);
+                }
+
                 tribe.SimulateTick(years);
             }
 
             tribeManager.NotifyDataChanged();
+
+            if (climateUI != null && climateSystem != null)
+            {
+                climateUI.DisplayClimate(climateSystem);
+            }
         }
 
         public void SetSpeedPaused() => speed = SimulationSpeed.Paused;
